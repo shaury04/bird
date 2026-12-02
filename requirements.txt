@@ -1,0 +1,6 @@
+torch>=2.2,<3
+torchvision>=0.17,<1
+pandas>=2.0,<4
+numpy>=1.24,<3
+Pillow>=9
+matplotlib>=3.7,<4
