@@ -26,7 +26,7 @@ import matplotlib.pyplot as plt
 SEEDS = (0, 1, 2)
 STAGES = (0, 1, 2, 5, 10, 20)
 ARMS = ("head", "full")
-RATES = (0.01, 0.1)
+RATES = (0.001, 0.01)
 CORRECTION_EPOCHS = 20
 BATCH = 64
 GROUPS = (0, 1, 2, 3)  # 2 * y + place, where 1 means water for either field
