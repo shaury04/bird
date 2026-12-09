@@ -17,7 +17,7 @@ Use split seed 42, assign odd extra images to monitoring, and keep the same mani
 
 ## 2. Capture the training trajectory
 
-Start with an ImageNet-pretrained ResNet-18 and a fresh two-class head. Train with ordinary cross-entropy, uniform image sampling, SGD with momentum 0.9, learning rate 0.01, weight decay 0.0001 and batch size 64. Use 224-pixel inputs, ImageNet normalization and deterministic resize/center crop for evaluation. These are proposed starting settings. Run seeds 0, 1 and 2.
+Start with an ImageNet-pretrained ResNet-18 and a fresh two-class head. Train with ordinary cross-entropy, uniform image sampling, SGD with momentum 0.9, learning rate 0.01, weight decay 0.0001 and batch size 64. Use 224-pixel inputs, ImageNet normalization and deterministic resize/center crop for evaluation. These settings were used for baseline training across three random seeds: 0, 1 and 2.
 
 Save checkpoints at epochs **0, 1, 2, 5, 10 and 20**, and evaluate the baseline on monitoring data after each epoch. Epoch 0 measures what the pretrained features already support after correction. Its untreated head is random. For each bird class, plot accuracy on its usual and unusual background. A widening gap can occur even while accuracy on both groups improves.
 
@@ -29,7 +29,7 @@ Save checkpoints at epochs **0, 1, 2, 5, 10 and 20**, and evaluate the baseline 
 | Last-layer retraining | Checkpoint backbone and a fresh linear head | Train the head. Freeze backbone weights and batch-normalization statistics. |
 | Full-network fine-tuning | Same backbone and identical fresh head as the head-only arm | Train the head and backbone. Keep batch-normalization running statistics fixed in both arms to isolate parameter updates. |
 
-Use identical balanced images, batch order, deterministic preprocessing and 20 correction epochs in both trained arms. Use SGD with the baseline momentum, weight decay and batch size. Try head learning rates of 0.01 and 0.1 in both arms. For full fine-tuning, use one tenth of the head rate for the backbone. Select one rate per arm using mean monitoring worst-group accuracy across checkpoints and seeds at correction epoch 20. Break ties toward the lower rate. This gives each arm the same tuning budget and keeps its recipe fixed across stages. The head-only arm adapts the idea of fitting a classifier on balanced examples. [Last-layer retraining paper and implementation](https://github.com/PolinaKirichenko/deep_feature_reweighting)
+Use identical balanced images, batch order, deterministic preprocessing and 20 correction epochs in both trained arms. Use SGD with the baseline momentum, weight decay and batch size. We evaluated head learning rates of 0.001 and 0.01 in both arms after encountering numerical instability with larger learning rates. The selected learning rate was 0.001 for last-layer retraining and 0.01 for full-network fine-tuning. For full fine-tuning, use one tenth of the head rate for the backbone. Select one rate per arm using mean monitoring worst-group accuracy across checkpoints and seeds at correction epoch 20. Break ties toward the lower rate. This gives each arm the same tuning budget and keeps its recipe fixed across stages. The head-only arm adapts the idea of fitting a classifier on balanced examples. [Last-layer retraining paper and implementation](https://github.com/PolinaKirichenko/deep_feature_reweighting)
 
 **Run budget:** 3 baseline training runs, 18 saved checkpoints and 72 short correction fits (6 checkpoints × 3 seeds × 2 trained arms × 2 learning rates). Reuse the selected fits for final evaluation.
 
@@ -65,3 +65,37 @@ python waterbirds.py report --data data/waterbirds
 The default output directory is `runs/waterbirds`. Use the same `--out` for all five commands in an experiment. The pilot is independent of the matrix. Each phase creates its own directory and refuses to overwrite it. To retry an interrupted phase, move its incomplete directory aside first. Use a new output root for a changed protocol. Budget approximately 4 GB for model weights in addition to the dataset. GPU selection is automatic; `--device cpu`, `--device cuda` and `--device mps` select a device explicitly.
 
 The pilot writes its timing to `pilot/pilot_summary.json`. Training saves monitoring predictions and writes `matrix/locked.json` after selecting the rates. Evaluation reads that lock and saves held-out scores and per-image predictions in `test/`. Reporting produces `report/background_gap.png` from monitoring data, `report/correction_gains.png` from held-out data, and CSVs for the paired stage comparison and group-level results. Faint lines in the figures show individual seeds. Bold lines show their means.
+
+## Experimental Environment
+
+The experiments were conducted using Kaggle and Google Colab.
+
+- `notebooks/kaggle_training.ipynb`: Reproduction notebook for baseline training and corrective training.
+- `notebooks/colab_evaluation.ipynb`: Reproduction notebook for evaluation and result generation.
+- `results/`: Experimental CSV files.
+- `results/figures/`: Figures included in the final report.
+
+The notebooks document the experimental workflow and were reconstructed for reproducibility.
+
+## Final Results
+
+The following results are averaged across three random seeds at baseline epoch 20.
+
+| Method | Worst-Group Accuracy | Weighted Accuracy |
+|---|---:|---:|
+| ERM Baseline | 59.97% | 97.24% |
+| Last-Layer Retraining | 87.42% | 93.81% |
+| Full-Network Fine-Tuning | 88.04% | 93.48% |
+
+Last-layer retraining improved worst-group accuracy by 27.45 percentage points, while full-network fine-tuning improved it by 28.07 percentage points.
+
+Our results suggest that most of the robustness improvement can be achieved by retraining the classifier without updating the entire network.
+
+## Authors
+
+- Sruthi Dacherla
+- Shaury Gautam
+
+University of Virginia
+
+CS 6316: Machine Learning, Fall 2026
